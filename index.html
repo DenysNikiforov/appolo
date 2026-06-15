@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Динаміка споживання — APOLLO NEXT (Orange Edition)</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+         body {
+            background: radial-gradient(circle at center, #dce0e4 0%, #abb5c2 100%);
+            color: #1e2229;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            box-sizing: border-box;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .widget-container {
+            width: 100%;
+            max-width: 1100px;
+            background-color: #ffffff;
+            padding: 28px;
+            border-radius: 3px;
+            border: 1px solid rgba(226, 232, 240, 0.8);
+            box-shadow: 
+                0 4px 6px rgba(15, 23, 42, 0.01),
+                0 20px 40px rgba(15, 23, 42, 0.05);
+        }
+
+        .widget-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 28px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid #f1f5f9;
+            flex-wrap: wrap;
+            gap: 16px;
+        }
+
+        .club-info {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .club-title {
+            font-size: 20px;
+            font-weight: 700;
+            letter-spacing: -0.4px;
+            color: #0f172a;
+            margin: 0;
+        }
+
+        .club-id {
+            background-color: #ff5a00; 
+            color: #ffffff;
+            font-size: 11px;
+            font-weight: 800;
+            padding: 5px 14px;
+            border-radius: 3px;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            box-shadow: 0 4px 12px rgba(255, 90, 0, 0.25);
+        }
+
+        .controls-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .club-select {
+            background-color: #f8fafc;
+            border: 1px solid #e2e8f0;
+            color: #334155;
+            padding: 10px 36px 10px 14px;
+            border-radius: 3px;
+            font-size: 14px;
+            font-weight: 600;
+            outline: none;
+            cursor: pointer;
+            appearance: none;
+            -webkit-appearance: none;
+            -moz-appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 14px center;
+            background-size: 12px;
+            transition: all 0.2s ease-in-out;
+        }
+
+        .club-select:hover {
+            background-color: #f1f5f9;
+            border-color: #cbd5e1;
+        }
+
+        .club-select:focus {
+            border-color: #ff5a00;
+            box-shadow: 0 0 0 3px rgba(255, 90, 0, 0.15);
+        }
+
+        .nav-btn {
+            background-color: #f8fafc;
+            border: 1px solid #e2e8f0;
+            color: #64748b;
+            cursor: pointer;
+            padding: 10px 16px;
+            border-radius: 3px;
+            font-size: 14px;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s ease-in-out;
+        }
+
+        .nav-btn:hover {
+            background-color: #f1f5f9;
+            color: #0f172a;
+            border-color: #cbd5e1;
+        }
+
+        .nav-btn:active {
+            transform: scale(0.96);
+        }
+
+        .chart-wrapper {
+            position: relative;
+            width: 100%;
+            height: 460px;
+        }
+        </style>
+</head>
+<body>
+
+    <div class="widget-container">
+        <div class="widget-header">
+            <div class="club-info">
+                <h2 class="club-title">Динаміка споживання</h2>
+                <span class="club-id" id="clubLabel">APOLLO NEXT</span>
+            </div>
+            
+            <div class="controls-group">
+                <button class="nav-btn" onclick="prevClub()">&#10094;</button>
+                <select id="clubDropdown" class="club-select" onchange="selectClub(this.value)"></select>
+                <button class="nav-btn" onclick="nextClub()">&#10095;</button>
+            </div>
+        </div>
+
+        <div class="chart-wrapper">
+            <canvas id="consumptionChart"></canvas>
+        </div>
+    </div>
+
+    <script>
+         const clubsData = {
+            "019_Дрим1": {
+                y2023: [11550, 9549, 10893, 11186, 14636, 20057, 19444, 24738, 20714, 14741, 14727, 15065],
+                y2024: [39116, 38028, 38949, 39027, 38577, 43391, 57789, 5562, 54794, 57143, 57584, 54653],
+                y2025: [15292, 17200, 14167, 19687, 23858, 26666, 29781, 19496, 18094, 14453, 15393, 13733],
+                y2026: [14307, 15991, 18692, 15857, null, null, null, null, null, null, null, null]
+            },
+            "020_Харьок": {
+                y2023: [6719, 7925, 11425, 13466, 15857, 19668, 21482, 22741, 20301, 16573, 13787, 23855],
+                y2024: [23000, 24833, 25264, 24505, 20210, 18584, 16928, 20675, 20057, 17943, 16176, 17731],
+                y2025: [21837, 23161, 24450, 22476, 22789, 30382, 32792, 19000, 18350, 18150, 17915, 13603],
+                y2026: [10735, 12252, 10229, 8729, null, null, null, null, null, null, null, null]
+            },
+            "021_Арена1": {
+                y2023: [30608, 29080, 23276, 11636, 14674, 14537, 16042, 17417, 14654, 12410, 20978, 30501],
+                y2024: [38173, 34120, 22638, 11612, 12396, 11590, 13082, 15164, 14648, 13477, 26566, 38969],
+                y2025: [25548, 34734, 19051, 17312, 13153, 14929, 18965, 16836, 14721, 14289, 14232, 25577],
+                y2026: [44876, 36392, 18681, 14994, null, null, null, null, null, null, null, null]
+            },
+            "022_Алладин": {
+                y2023: [6291, 7487, 9345, 9557, 8550, 9531, 10221, 8156, 7785, 8871, 9613, 8301],
+                y2024: [10212, 10540, 11055, 9891, 9139, 10052, 6179, 12770, 10837, 10377, 10000, 9822],
+                y2025: [8891, 12826, 7070, 10030, 9085, 11306, 12683, 12065, 10957, 8837, 6198, 6690],
+                y2026: [4848, 5380, 9758, 11006, null, null, null, null, null, null, null, null]
+            },
+            "023_Космо": {
+                y2023: [null, null, null, null, null, 8288, 23350, 26450, 21342, 16105, 13424, 14344],
+                y2024: [16083, 13894, 15657, 16945, 17807, 24394, 21778, 26540, 19352, 18001, 16216, 16770],
+                y2025: [16780, 20015, 17669, 17191, 27039, 27140, 35542, 27760, 25770, 18597, 14754, 19705],
+                y2026: [23294, 16605, 16775, 17017, null, null, null, null, null, null, null, null]
+            },
+            "024_Львов_Виктория": {
+                y2023: [null, null, null, null, null, null, null, null, null, null, 7953, 5280],
+                y2024: [8232.0, 14397, 15206.8, 15393, 15767.8, 13848, 15093.5, 15521.5, 17745.5, 16117.8, 11725.4, 12153.9],
+                y2025: [12630.4, 12433, 14499.6, null, 16829, 20951.4, 21706, 21612, 19507, 18804.6, 23164, 19792],
+                y2026: [20173, 30313, 14667, 10991, null, null, null, null, null, null, null, null]
+            },
+            "025_Оушен": {
+                y2023: [null, null, null, null, null, null, null, null, null, null, null, null],
+                y2024: [10485.29, 21207.09, 20282.11, 16411.09, 15246.53, 14512.4, 12425.48, 14268.22, 15243.09, 14557.24, 15050.73, 21059.17],
+                y2025: [21741.55, 25245.14, 21837.96, 17770.2, 18561.2, 19472, 24017.2, 18243.61, 14326.75, 12585.86, 11289.13, 11025.87],
+                y2026: [22230.89, 20470.81, 20107.89, 14495.55, null, null, null, null, null, null, null, null]
+            },
+            "026_Фестівальний": {
+                y2023: [null, null, null, null, null, null, null, null, null, null, null, null],
+                y2024: [null, null, null, null, 13664, 12496, 15120, 21040, 21259.4, 11120, 12220, 16300],
+                y2025: [19160, 18360, 15340, null, 19140, 23000, 27180, 23840, 18440, 12700, 11940, 10940],
+                y2026: [11360, 28840, 17800, 17680, null, null, null, null, null, null, null, null]
+            },
+            "027_Бориспіль": {
+                y2023: [null, null, null, null, null, null, null, null, null, null, null, null],
+                y2024: [null, null, 12297.7, 18115.4, 23103.21, 26769, 15244.21, 38000, 22474, 16934.02, 17982.48, 17371.26],
+                y2025: [18918.85, 22492.32, 23325.07, 22065.38, 19377.6, 28864, 35804, 29702, 18937.07, 16731.84, 14904.1, 13925.6],
+                y2026: [13029.5, 10681, 18086.8, 27593.7, null, null, null, null, null, null, null, null]
+            },
+            "028_Дарниця": {
+                y2023: [null, null, null, null, null, null, null, null, null, null, null, null],
+                y2024: [null, null, null, null, null, null, 12005.65, 21617.04, 19346.17, 16242.99, 17142.04, 21708.57],
+                y2025: [20372.64, 26005.58, 18141.21, 19511.52, 22542.89, 25461.5, 27960.42, 25855.4, 20955.15, 17246.2, 15655.43, 16180.29],
+                y2026: [18680.23, 22648.06, 18829.9, 19637.93, null, null, null, null, null, null, null, null]
+            },
+            "029_Ультрамарин": {
+                y2023: [null, null, null, null, null, null, null, null, null, null, null, null],
+                y2024: [null, null, null, null, null, null, null, null, null, null, null, 21950],
+                y2025: [16690, 15500, 21030, 19680, 18340, 18830, 26400, 22990, 16040, 21840, 19690, 19720],
+                y2026: [21650, 14970, 21390, 18880, null, null, null, null, null, null, null, null]
+            },
+            "030_Магелан": {
+                y2023: [null, null, null, null, null, null, null, null, null, null, null, null],
+                y2024: [null, null, null, null, null, null, null, null, null, null, null, 14900],
+                y2025: [12600, 14081, 13076, 13661, 13540, 14400, 16800, 15330, 12872, 11721, 7072, 7397],
+                y2026: [29300, 12300, 13200, null, null, null, null, null, null, null, null, null]
+            },
+            "031_Руденка": {
+                y2023: [null, null, null, null, null, null, null, null, null, null, null, null],
+                y2024: [null, null, null, null, null, null, null, null, null, null, null, 14900],
+                y2025: [12600, 14081, null, null, 9743.46, 9599, 9400.16, 12631, 11177, 9110, 9046, 9454.6],
+                y2026: [11157, 14844, 6383.7, 7882, 8933, null, null, null, null, null, null, null]
+            },
+            "032_Кішки": {
+                y2023: [null, null, null, null, null, null, null, null, null, null, null, null],
+                y2024: [null, null, null, null, null, null, null, null, null, null, null, 14900],
+                y2025: [12600, 14081, null, null, 9673.8, 6750, 9076.2, 10544.57, 9979.5, 7770, 11942.4, 7339.8],
+                y2026: [5520, 9645, 13592, 7733.4, 6606.3, null, null, null, null, null, null, null]
+            },
+            "033_Вінниця": {
+                y2023: [null, null, null, null, null, null, null, null, null, null, null, null],
+                y2024: [null, null, null, null, null, null, null, null, null, null, null, null],
+                y2025: [null, null, null, null, 31400, 36700, 38420, 33720, 27320, 21580, 15320, 20260],
+                y2026: [11260, 10880, 17340, 24540, null, null, null, null, null, null, null, null]
+            },
+            "034_Львов_Таурус": {
+                y2023: [null, null, null, null, null, null, null, null, null, null, null, null],
+                y2024: [null, null, null, null, null, null, null, null, null, null, null, null],
+                y2025: [null, null, null, null, null, null, null, null, null, null, null, 16459],
+                y2026: [18841, 18070, 14477, 12642, null, null, null, null, null, null, null, null]
+            },
+            "035_Б.Церква": {
+                y2023: [null, null, null, null, null, null, null, null, null, null, null, null],
+                y2024: [null, null, null, null, null, null, null, null, null, null, null, null],
+                y2025: [null, null, null, null, null, null, null, 11796, 12184, 11687, 11348, 8434],
+                y2026: [13162, 11435.7, 8323.4, 11827.7, null, null, null, null, null, null, null, null]
+            },
+            "036_Одеса_Палія": {
+                y2023: [null, null, null, null, null, null, null, null, null, null, null, null],
+                y2024: [null, null, null, null, null, null, null, null, null, null, null, null],
+                y2025: [null, null, null, null, null, null, null, 5690, 12720, 7920, 7520, 8160],
+                y2026: [6960, 10560, 11600, 9840, null, null, null, null, null, null, null, null]
+            },
+            "037_Одеса_Остров": {
+                y2023: [null, null, null, null, null, null, null, null, null, null, null, null],
+                y2024: [null, null, null, null, null, null, null, null, null, null, null, null],
+                y2025: [null, null, null, null, null, null, null, null, 2700, 6300, 5000, 5000],
+                y2026: [7900, 7300, 7400, 7200, 8240, null, null, null, null, null, null, null]
+            },
+            "038_ДомаЦентр": {
+                y2023: [null, null, null, null, null, null, null, null, null, null, null, null],
+                y2024: [null, null, null, null, null, null, null, null, null, null, null, null],
+                y2025: [null, null, null, null, null, null, null, null, null, null, null, null],
+                y2026: [3711.4, 14504.9, 16235.8, 14741.8, null, null, null, null, null, null, null, null]
+            }
+        };
+
+        const clubKeys = Object.keys(clubsData);
+        let currentClubIndex = "all"; // Початковий стан — "Всі клуби разом"
+
+        // Ініціалізація випадаючого списку (dropdown)
+        const dropdown = document.getElementById('clubDropdown');
+        const allOption = document.createElement('option');
+        allOption.value = "all";
+        allOption.textContent = "Всі клуби (Разом)";
+        dropdown.appendChild(allOption);
+
+        clubKeys.forEach((key, index) => {
+            const option = document.createElement('option');
+            option.value = index;
+            option.textContent = key;
+            dropdown.appendChild(option);
+        });
+
+        const ctx = document.getElementById('consumptionChart').getContext('2d');
+        const months = ['Січень', 'Лютий', 'Березень', 'Квітень', 'Травень', 'Червень', 'Липень', 'Серпень', 'Вересень', 'Жовтень', 'Листопад', 'Грудень'];
+
+        // Конфігурація графіка з фірмовою палітрою
+        const config = {
+            type: 'bar',
+            data: {
+                labels: months,
+                datasets: [
+                    { label: '2023 рік', data: [], backgroundColor: '#cbd5e1', borderRadius: 4 }, // Нейтральний світлий
+                    { label: '2024 рік', data: [], backgroundColor: '#94a3b8', borderRadius: 4 }, // Стриманий сірий
+                    { label: '2025 рік', data: [], backgroundColor: '#1e293b', borderRadius: 4 }, // Графітовий (основа)
+                    { label: '2026 рік (Поточний)', data: [], backgroundColor: '#ff5a00', borderRadius: 4 } // АКЦЕНТНИЙ ПОМАРАНЧЕВИЙ APOLLO
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: { color: '#475569', font: { size: 13, weight: '500' }, padding: 20 }
+                    },
+                    tooltip: {
+                        backgroundColor: '#ffffff',
+                        titleColor: '#0f172a',
+                        bodyColor: '#334155',
+                        borderColor: '#e2e8f0',
+                        borderWidth: 1,
+                        boxShadow: '0 4px 12px rgba(0,0,0,0.05)'
+                    }
+                },
+                scales: {
+                    x: { 
+                        grid: { display: false }, 
+                        ticks: { color: '#64748b', font: { size: 13, weight: '600' } } 
+                    },
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            color: '#64748b',
+                            font: { size: 11 },
+                            callback: value => value.toLocaleString() + ' кВт·год'
+                        },
+                        grid: { color: '#f1f5f9' }, // Чисті світлі лінії
+                        border: { display: false }
+                    }
+                }
+            }
+        };
+
+        const consumptionChart = new Chart(ctx, config);
+
+        function getTotalDataForYear(yearKey) {
+            const total = Array(12).fill(0);
+            let hasDataForMonth = Array(12).fill(false);
+
+            clubKeys.forEach(club => {
+                const yearData = clubsData[club][yearKey];
+                if (yearData) {
+                    for (let i = 0; i < 12; i++) {
+                        if (yearData[i] !== null && yearData[i] !== undefined) {
+                            total[i] += yearData[i];
+                            hasDataForMonth[i] = true;
+                        }
+                    }
+                }
+            });
+            return total.map((val, index) => hasDataForMonth[index] ? val : null);
+        }
+
+        function updateChart() {
+            let datasetsData = {};
+
+            if (currentClubIndex === "all") {
+                document.getElementById('clubLabel').innerText = `APOLLO NEXT (УСІ КЛУБИ)`;
+                dropdown.value = "all";
+
+                datasetsData.y2023 = getTotalDataForYear('y2023');
+                datasetsData.y2024 = getTotalDataForYear('y2024');
+                datasetsData.y2025 = getTotalDataForYear('y2025');
+                datasetsData.y2026 = getTotalDataForYear('y2026');
+            } else {
+                const currentClubKey = clubKeys[currentClubIndex];
+                const clubData = clubsData[currentClubKey];
+                document.getElementById('clubLabel').innerText = `APOLLO ${currentClubKey.replace('_', ' ')}`;
+                dropdown.value = currentClubIndex;
+
+                datasetsData.y2023 = clubData.y2023;
+                datasetsData.y2024 = clubData.y2024;
+                datasetsData.y2025 = clubData.y2025;
+                datasetsData.y2026 = clubData.y2026;
+            }
+
+            consumptionChart.data.datasets[0].data = datasetsData.y2023;
+            consumptionChart.data.datasets[1].data = datasetsData.y2024;
+            consumptionChart.data.datasets[2].data = datasetsData.y2025;
+            consumptionChart.data.datasets[3].data = datasetsData.y2026;
+
+            consumptionChart.update();
+        }
+
+        function nextClub() {
+            if (currentClubIndex === "all") {
+                currentClubIndex = 0;
+            } else {
+                currentClubIndex = currentClubIndex + 1;
+                if (currentClubIndex >= clubKeys.length) currentClubIndex = "all";
+            }
+            updateChart();
+        }
+
+        function prevClub() {
+            if (currentClubIndex === "all") {
+                currentClubIndex = clubKeys.length - 1;
+            } else {
+                currentClubIndex = currentClubIndex - 1;
+                if (currentClubIndex < 0) currentClubIndex = "all";
+            }
+            updateChart();
+        }
+
+        function selectClub(index) {
+            currentClubIndex = index === "all" ? "all" : parseInt(index);
+            updateChart();
+        }
+
+        updateChart();
+    </script>
+       
+</body>
+</html>
